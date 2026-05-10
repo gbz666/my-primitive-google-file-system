@@ -11,3 +11,5 @@
 *.zip
 # 调试工具 dlv 生成的临时文件
 __debug_bin
+
+/chunk_storage

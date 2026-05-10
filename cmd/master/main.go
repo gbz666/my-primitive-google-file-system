@@ -34,7 +34,7 @@ func (m *Master) CreateFile(args *common.CreateArgs, reply *common.CreateReply) 
 	reply.OK = true
 	return nil
 }
-func (m *Master) Heartbeat(args *common.HeartbeatArgs, reply *common.HeartbeatReply) error {
+func (m *Master) HeartBeat(args *common.HeartbeatArgs, reply *common.HeartbeatReply) error {
 	m.Mu.Lock()
 	defer m.Mu.Unlock()
 	if server, ok := m.ChunkServers[args.Address]; ok {
