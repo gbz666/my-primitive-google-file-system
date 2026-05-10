@@ -1,0 +1,15 @@
+# 编译后的二进制文件
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# 常见的单元测试生成的二进制文件
+*.test
+*.txt
+*.zip
+# 调试工具 dlv 生成的临时文件
+__debug_bin
+
+/chunk_storage
