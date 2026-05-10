@@ -4,7 +4,7 @@
 *.dll
 *.so
 *.dylib
-*.png
+/png
 # 常见的单元测试生成的二进制文件
 *.test
 *.txt
