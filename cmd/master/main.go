@@ -29,7 +29,10 @@ func (m *Master) Register(args *common.RegisterArgs, reply *common.RegisterReply
 func (m *Master) CreateFile(args *common.CreateArgs, reply *common.CreateReply) error {
 	m.Mu.Lock()
 	defer m.Mu.Unlock()
+
+	log.Printf("[CreateFile] filename=%s\n", args.Filename)
 	m.FileToChunks[args.Filename] = []common.ChunkHandle{}
+	log.Printf("[CreateFile] current files: %v\n", m.FileToChunks)
 
 	reply.OK = true
 	return nil
@@ -50,11 +53,15 @@ func (m *Master) GetLocation(args *common.GetLocArgs, reply *common.GetLocReply)
 	m.Mu.Lock()
 	defer m.Mu.Unlock()
 
+	log.Printf("[GetLocation] filename=%s\n", args.Filename)
 	ChunkIDs := m.FileToChunks[args.Filename]
+	log.Printf("[GetLocation] chunkIDs=%v\n", ChunkIDs)
+
 	reply.ChunkIDs = ChunkIDs
 	reply.Locations = make(map[common.ChunkHandle][]string)
 	for _, handle := range ChunkIDs {
 		reply.Locations[handle] = m.Chunks[handle].LocationIDs
+		log.Printf("[GetLocation] chunk %d locations=%v\n", handle, m.Chunks[handle].LocationIDs)
 	}
 	return nil
 }
