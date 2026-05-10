@@ -1,51 +1,73 @@
 package common
 
-import (
-	"bufio"
-	"fmt"
-	"net"
-	"net/rpc"
-	"os"
-	"strings"
-	"sync"
-)
+import "sync"
 
-// ChunkHandle 是给每个数据块分配的唯一 ID（通常是 64 位整数）
+// ChunkHandle 是给每个数据块分配的唯一 ID
 type ChunkHandle int64
+
+// MasterData 存储 Master 的全局状态
+type MasterData struct {
+	FileToChunks map[string][]ChunkHandle
+	Chunks       map[ChunkHandle]*ChunkInfo
+	ChunkServers map[string]*ServerStatus
+	Mu           sync.RWMutex
+}
 
 // ChunkInfo 描述一个数据块的具体情况
 type ChunkInfo struct {
-	handle      ChunkHandle
-	version     int      // 块版本号，用于识别过期的副本
-	locationIDs []string // 存储该副本的 ChunkServer 地址列表
-	primaryID   string   // 谁是这个块的“主副本”（Primary），负责处理写入
+	Handle      ChunkHandle
+	Version     int
+	LocationIDs []string
+	PrimaryID   string
 }
 
-// ServerStatus 描述一个 DataNode 的状态
+// ServerStatus 描述一个 ChunkServer 的状态
 type ServerStatus struct {
-	address       string
-	lastHeartbeat int64 // 上次收到心跳的时间，太久没收到就认为它挂了
-	isDead        bool
+	Address       string
+	LastHeartbeat int64
+	IsDead        bool
 }
 
 // ---- RPC 参数和返回值 ----
 
-// Master.Register 的参数
 type RegisterArgs struct {
-	Address string // chunkserver 的地址
+	Address string
 }
 
-// Master.Register 的返回值
 type RegisterReply struct {
 	OK bool
 }
 
-// Master.GetLocations（读操作第一步）
 type GetLocArgs struct {
 	Filename string
 }
 
 type GetLocReply struct {
 	ChunkIDs  []ChunkHandle
-	Locations map[ChunkHandle][]string // 每个 chunk 存在哪些 server
+	Locations map[ChunkHandle][]string
+}
+
+type CreateArgs struct {
+	Filename string
+}
+
+type CreateReply struct {
+	OK bool
+}
+
+type DeleteArgs struct {
+	Filename string
+}
+
+type DeleteReply struct {
+	OK bool
+}
+
+type GetPrimaryArgs struct {
+	ChunkID ChunkHandle
+}
+
+type GetPrimaryReply struct {
+	PrimaryAddr string
+	AllAddrs    []string
 }

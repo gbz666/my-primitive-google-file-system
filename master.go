@@ -1,36 +1,46 @@
 package main
 
 import (
-	"/common"
-	"bufio"
-	"fmt"
+	"gfs/common"
+	"log"
 	"net"
 	"net/rpc"
-	"os"
-	"strings"
-	"sync"
+	"time"
 )
 
-// MasterData 存储 Master 的全局状态
-type MasterData struct {
-	// 1. 文件名 -> 块 ID 列表 (一个大文件会被切成很多块)
-	// Key: 文件路径 "/home/user/data.txt"
-	// Value: [ChunkID_1, ChunkID_2, ...]
-	fileToChunks map[string][]ChunkHandle
-
-	// 2. 块 ID -> 具体的 Chunk 信息
-	// Key: ChunkID
-	chunks map[ChunkHandle]*ChunkInfo
-
-	// 3. 活跃的 ChunkServer 列表
-	// Key: Server 地址 (比如 "192.168.1.10:5001")
-	// Value: 该 Server 的状态信息
-	chunkServers map[string]*ServerStatus
-
-	// 互斥锁：因为会有很多 Client 同时请求 Master，
-	mu sync.RWMutex
+// Master 嵌入 common.MasterData，这样就能给它定义方法
+type Master struct {
+	common.MasterData
 }
 
-func (m *MasterData) Register(serverAddr string) error {
+func (m *Master) Register(args *common.RegisterArgs, reply *common.RegisterReply) error {
+	m.Mu.Lock()
+	defer m.Mu.Unlock()
+
+	server := &common.ServerStatus{
+		Address:       args.Address,
+		LastHeartbeat: time.Now().Unix(),
+		IsDead:        false,
+	}
+	m.ChunkServers[args.Address] = server
+	reply.OK = true
 	return nil
+}
+
+func main() {
+	master := &Master{
+		MasterData: common.MasterData{
+			FileToChunks: make(map[string][]common.ChunkHandle),
+			Chunks:       make(map[common.ChunkHandle]*common.ChunkInfo),
+			ChunkServers: make(map[string]*common.ServerStatus),
+		},
+	}
+
+	rpc.Register(master)
+	listener, err := net.Listen("tcp", ":9000")
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Println("Master listening on :9000")
+	rpc.Accept(listener)
 }
