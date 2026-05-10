@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"gfs/common"
 	"log"
 	"net"
@@ -63,6 +64,49 @@ func (m *Master) GetLocation(args *common.GetLocArgs, reply *common.GetLocReply)
 		reply.Locations[handle] = m.Chunks[handle].LocationIDs
 		log.Printf("[GetLocation] chunk %d locations=%v\n", handle, m.Chunks[handle].LocationIDs)
 	}
+	return nil
+}
+func (m *Master) AllocateChunk(args *common.AllocateChunkArgs, reply *common.AllocateChunkReply) error {
+	m.Mu.Lock()
+	defer m.Mu.Unlock()
+	if _, ok := m.FileToChunks[args.Filename]; !ok {
+		return fmt.Errorf("file %s does not exist", args.Filename)
+	}
+	var maxHandle common.ChunkHandle = 0
+	for h := range m.Chunks {
+		if h > maxHandle {
+			maxHandle = h
+		}
+	}
+	newHandle := maxHandle + 1
+	var aliveServers []string
+	var cnt = 0
+	for addr, status := range m.ChunkServers {
+		if !status.IsDead && cnt < 3 {
+			cnt += 1
+			aliveServers = append(aliveServers, addr)
+		} else if cnt >= 3 {
+			break
+		}
+
+	}
+
+	primary := aliveServers[0]
+	m.Chunks[newHandle] = &common.ChunkInfo{
+		Handle:      newHandle,
+		Version:     1,
+		LocationIDs: aliveServers,
+		PrimaryID:   primary,
+	}
+	m.FileToChunks[args.Filename] = append(m.FileToChunks[args.Filename], newHandle)
+
+	log.Printf("[AllocateChunk] file=%s handle=%d replicas=%v primary=%s",
+		args.Filename, newHandle, aliveServers, primary)
+
+	// 返回给 client
+	reply.Handle = newHandle
+	reply.Primary = primary
+	reply.Locations = aliveServers
 	return nil
 }
 func main() {

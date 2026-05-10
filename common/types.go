@@ -79,3 +79,38 @@ type HeartbeatArgs struct {
 type HeartbeatReply struct {
 	OK bool
 }
+
+// AllocateChunkArgs client 向 master 请求为文件分配一个新 chunk
+type AllocateChunkArgs struct {
+	Filename string
+}
+
+// AllocateChunkReply master 返回 chunk handle 和副本位置
+type AllocateChunkReply struct {
+	Handle    ChunkHandle
+	Primary   string   // primary chunkserver 地址
+	Locations []string // 所有副本的地址（包含 primary）
+}
+
+// WriteChunkArgs client 向 chunkserver 写入一个 chunk 的数据
+type WriteChunkArgs struct {
+	Handle    ChunkHandle
+	Data      []byte
+	Locations []string
+}
+
+// WriteChunkReply chunkserver 确认写入结果
+type WriteChunkReply struct {
+	OK bool
+}
+
+// ReadChunkArgs client 向 chunkserver 读取一个 chunk 的数据
+type ReadChunkArgs struct {
+	Handle ChunkHandle
+}
+
+// ReadChunkReply chunkserver 返回 chunk 数据
+type ReadChunkReply struct {
+	Data []byte
+	OK   bool
+}
