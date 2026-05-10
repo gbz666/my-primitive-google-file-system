@@ -26,7 +26,38 @@ func (m *Master) Register(args *common.RegisterArgs, reply *common.RegisterReply
 	reply.OK = true
 	return nil
 }
+func (m *Master) CreateFile(args *common.CreateArgs, reply *common.CreateReply) error {
+	m.Mu.Lock()
+	defer m.Mu.Unlock()
+	m.FileToChunks[args.Filename] = []common.ChunkHandle{}
 
+	reply.OK = true
+	return nil
+}
+func (m *Master) Heartbeat(args *common.HeartbeatArgs, reply *common.HeartbeatReply) error {
+	m.Mu.Lock()
+	defer m.Mu.Unlock()
+	if server, ok := m.ChunkServers[args.Address]; ok {
+		server.LastHeartbeat = time.Now().Unix()
+		server.IsDead = false
+		reply.OK = true
+	} else {
+		reply.OK = false
+	}
+	return nil
+}
+func (m *Master) GetLocation(args *common.GetLocArgs, reply *common.GetLocReply) error {
+	m.Mu.Lock()
+	defer m.Mu.Unlock()
+
+	ChunkIDs := m.FileToChunks[args.Filename]
+	reply.ChunkIDs = ChunkIDs
+	reply.Locations = make(map[common.ChunkHandle][]string)
+	for _, handle := range ChunkIDs {
+		reply.Locations[handle] = m.Chunks[handle].LocationIDs
+	}
+	return nil
+}
 func main() {
 	master := &Master{
 		MasterData: common.MasterData{

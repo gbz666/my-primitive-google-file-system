@@ -71,3 +71,11 @@ type GetPrimaryReply struct {
 	PrimaryAddr string
 	AllAddrs    []string
 }
+
+type HeartbeatArgs struct {
+	Address string
+}
+
+type HeartbeatReply struct {
+	OK bool
+}
